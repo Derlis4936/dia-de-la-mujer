@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Feliz Día de la Mujer 🌸</title>
+  <style>
+    :root{
+      --bg1: #fff0f5;
+      --accent: #d6336c;
+      --text: #333;
+      --muted: #555;
+      --shadow: 0 6px 18px rgba(166, 34, 92, 0.12);
+    }
+
+    /* Basic layout */
+    html,body{
+      height: 100%;
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: linear-gradient(180deg, #fff0f5 0%, #fffafc 100%);
+      color: var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    main{
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: start;
+      padding: 48px 16px 24px;
+      text-align: center;
+      box-sizing: border-box;
+      position: relative;
+      overflow: hidden; /* hide flowers that go outside viewport */
+    }
+
+    h1{
+      margin: 36px 0 8px;
+      font-size: clamp(1.8rem, 3.5vw, 3rem);
+      color: var(--accent);
+      letter-spacing: -0.02em;
+      animation: fadeIn 800ms ease both;
+    }
+
+    .message{
+      font-size: clamp(1rem, 2.2vw, 1.25rem);
+      color: var(--muted);
+      margin: 0 0 18px;
+      animation: fadeIn 1200ms ease both;
+    }
+
+    /* Flower styling: small circular petal-like shapes using gradient */
+    .flower{
+      position: absolute;
+      left: var(--left, 0);
+      width: var(--size, 28px);
+      height: var(--size, 28px);
+      background: radial-gradient(circle at 40% 35%, rgba(255,255,255,0.35) 8%, var(--color1, #ff9ac8) 50%, var(--color2, #e6398d) 100%);
+      border-radius: 50%;
+      box-shadow: var(--shadow);
+      pointer-events: none;
+      transform-origin: center;
+      will-change: transform, opacity;
+      opacity: 0;
+      animation: fall var(--duration, 10s) linear var(--delay, 0s) both;
+      mix-blend-mode: screen;
+    }
+
+    /* Slightly vary shapes by adding a subtle pseudo-element for depth */
+    .flower::after{
+      content: "";
+      position: absolute;
+      inset: 8% 8% 8% 8%;
+      border-radius: 50%;
+      background: radial-gradient(circle at 60% 40%, rgba(255,255,255,0.08), transparent 40%);
+      pointer-events: none;
+    }
+
+    /* Fade-in keyframes */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-18px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Falling animation: translate Y from top to bottom and sway in X */
+    @keyframes fall {
+      0% {
+        transform: translateY(-12vh) translateX(0) rotate(0deg);
+        opacity: 0;
+      }
+      10% { opacity: 0.9; }
+      70% { opacity: 0.9; }
+      100% {
+        transform: translateY(110vh) translateX(var(--sway, 60px)) rotate(360deg);
+        opacity: 0;
+      }
+    }
+
+    /* Respect user's reduced motion preference */
+    @media (prefers-reduced-motion: reduce) {
+      .flower { animation: none; opacity: 1; transform: none; }
+      main { overflow: visible; }
+    }
+
+    /* Small footer / hint */
+    .hint{
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 0.85rem;
+      color: var(--muted);
+      opacity: 0.9;
+    }
+
+    /* Responsive spacing */
+    @media (min-width: 768px){
+      main { padding-top: 72px; }
+      .hint { bottom: 18px; }
+    }
+  </style>
+</head>
+<body>
+  <main role="main" aria-labelledby="page-title">
+    <h1 id="page-title">Feliz Día de la Mujer</h1>
+    <!-- Use role="status" and aria-live so screen readers announce the greeting -->
+    <p id="message" class="message" role="status" aria-live="polite">
+      Celebramos tu fuerza, tu valor y tu esencia 💜
+    </p>
+
+    <div class="hint" aria-hidden="true">Disfruta la lluvia de flores ✨</div>
+  </main>
+
+  <script>
+    (function () {
+      // Respect prefers-reduced-motion: if user prefers reduced motion, skip animations
+      const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (prefersReduced) {
+        // Optionally add a subtle static decoration instead of animated flowers.
+        return;
+      }
+
+      const COLORS = [
+        ["#ff9ac8","#e6398d"],
+        ["#ffc4e1","#ff77b5"],
+        ["#ffd6ec","#ff5c9d"],
+        ["#ffd7f0","#ff98c6"]
+      ];
+
+      const MAX_FLOWERS = 40;      // maximum number of flowers in DOM at once
+      const INTERVAL_MS = 400;     // how often to try to create a new flower
+      let activeFlowers = 0;
+
+      const container = document.querySelector('main');
+
+      function random(min, max) {
+        return Math.random() * (max - min) + min;
+      }
+
+      function createFlower() {
+        if (activeFlowers >= MAX_FLOWERS) return;
+
+        activeFlowers++;
+        const flower = document.createElement('div');
+        flower.className = 'flower';
+
+        // Random size between 18 and 44 px
+        const size = Math.round(random(18, 44));
+        flower.style.setProperty('--size', size + 'px');
+
+        // Random horizontal start position (use vw range to avoid overflow issues)
+        const leftPx = Math.round(random(0, window.innerWidth - size));
+        flower.style.left = leftPx + 'px';
+        flower.style.setProperty('--left', leftPx + 'px');
+
+        // Random horizontal sway during the fall, allow negative/positive
+        const sway = Math.round(random(-140, 140));
+        flower.style.setProperty('--sway', sway + 'px');
+
+        // Duration & delay for variety
+        const duration = (random(7.5, 12)).toFixed(2); // seconds
+        const delay = (random(0, 1.6)).toFixed(2);
+        flower.style.setProperty('--duration', duration + 's');
+        flower.style.setProperty('--delay', delay + 's');
+
+        // Color gradient selection
+        const pair = COLORS[Math.floor(Math.random() * COLORS.length)];
+        flower.style.setProperty('--color1', pair[0]);
+        flower.style.setProperty('--color2', pair[1]);
+
+        // Slight rotation offset to vary the spinning
+        flower.style.transform = `rotate(${Math.floor(random(-20,20))}deg)`;
+
+        container.appendChild(flower);
+
+        // Remove after animation finished (duration + small buffer)
+        const removeAfter = (parseFloat(duration) + parseFloat(delay) + 0.6) * 1000;
+        const timeoutId = setTimeout(() => {
+          if (flower.parentNode) flower.parentNode.removeChild(flower);
+          activeFlowers = Math.max(0, activeFlowers - 1);
+        }, removeAfter);
+
+        // Safety: if the element is removed by something else, clear timeout and decrement.
+        flower.addEventListener('remove', () => {
+          clearTimeout(timeoutId);
+          activeFlowers = Math.max(0, activeFlowers - 1);
+        });
+      }
+
+      // Try to create flowers periodically, but check environment
+      const intervalId = setInterval(() => {
+        // Stop creating if page is not visible to reduce CPU usage
+        if (document.hidden) return;
+        createFlower();
+      }, INTERVAL_MS);
+
+      // Clean up on unload/navigation
+      window.addEventListener('beforeunload', () => {
+        clearInterval(intervalId);
+      });
+
+      // Recalculate max if window is resized very small
+      window.addEventListener('resize', () => {
+        // optional: could reduce MAX_FLOWERS on small viewports (left as simple example)
+      });
+
+      // Create a few initial flowers immediately for instant effect
+      for (let i = 0; i < 6; i++) {
+        setTimeout(createFlower, i * 120);
+      }
+    })();
+  </script>
+</body>
+</html>
